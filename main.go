@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -17,7 +18,7 @@ import (
 )
 
 var REGEXP_NARINFO = regexp.MustCompile("/([a-z0-9]{32}).narinfo")
-var REGEXP_NAR = regexp.MustCompile("/nar/([a-z0-9]{52}.nar.*)")
+var REGEXP_NAR = regexp.MustCompile("/nar/([a-z0-9]{52}\\.nar[^/]*)")
 
 var RICK_REDIRECT = `
 <script>window.location.href = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"</script>
@@ -158,6 +159,10 @@ func (l *LRUCache) FetchNarinfo(hash string) (string, error) {
 }
 
 func (l *LRUCache) FetchNar(hash string) (string, error) {
+	// SECURITY: Prevent path traversal
+	if strings.Contains(hash, "..") || strings.Contains(hash, "/") || strings.Contains(hash, "\\") {
+		return "", fmt.Errorf("invalid hash: %s", hash)
+	}
 	narFile := path.Join(l.GetNarDir(), fmt.Sprintf("%s", hash))
 	if _, err := os.Stat(narFile); errors.Is(err, os.ErrNotExist) {
 		tempfile := path.Join(l.GetTmpDir(), uuid.New().String())

@@ -1,0 +1,1 @@
+- 2026-02-21: [Critical] Path Traversal in URL handling; ensure regex excludes separators and validate resolved paths.
